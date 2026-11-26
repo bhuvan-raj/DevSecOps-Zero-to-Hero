@@ -537,120 +537,233 @@ The scanner proves its identity to the server with a **token** (never a password
 | **User token** | Acts as a user with that user's permissions | For scripts and APIs, not for CI analysis |
 
 ---
+## Step-5 SonarQube Community Build Installation (Docker)
 
-## 6. Setting Up SonarQube
+The easiest way to run **SonarQube Community Build** for a DevSecOps classroom or lab is with Docker. This guide covers an Ubuntu/Linux machine. You do not need to install Java or configure a separate PostgreSQL database for this basic demonstration.
 
-### Prerequisites
+---
 
-| Requirement | Details |
-| :--- | :--- |
-| **Docker** and **Docker Compose** | Check with `docker --version` and `docker compose version`. |
-| **Memory** | At least **4 GB** available to Docker (SonarQube includes Elasticsearch). |
-| **Linux kernel setting** | `vm.max_map_count` must be at least `524288` (Elasticsearch requirement). |
-| **Free port** | Port **9000** must not be used by another program. |
+## Table of Contents
 
-### Step 1: Set the Required Kernel Parameters (Linux and WSL2)
+- [Prerequisites](#prerequisites)
+- [Configure Linux Prerequisites](#configure-linux-prerequisites)
+- [Download SonarQube Community Build](#download-sonarqube-community-build)
+- [Create and Run the Container](#create-and-run-the-container)
+- [Verify the Installation](#verify-the-installation)
+- [Access SonarQube](#access-sonarqube)
+- [Useful Docker Commands](#useful-docker-commands)
+- [Troubleshooting](#troubleshooting)
+- [What to Demonstrate Next](#what-to-demonstrate-next)
+- [Recommendation](#recommendation)
+- [References](#references)
 
-SonarQube will refuse to start if these are too low.
+---
+
+## Prerequisites
+
+Make sure you have:
+
+- An Ubuntu Linux VM or EC2 instance.
+- Docker installed and running.
+- At least **4 GB RAM** recommended for a small lab.
+- Port **9000** available.
+
+---
+
+## Configure Linux Prerequisites
+
+SonarQube uses Elasticsearch internally, so the Linux kernel parameters below must be set. They are part of SonarSource's Linux installation requirements.
+
+Apply them immediately:
 
 ```bash
-# Check the current values
-sysctl vm.max_map_count fs.file-max
-
-# Set them now (temporary, until reboot)
 sudo sysctl -w vm.max_map_count=524288
 sudo sysctl -w fs.file-max=131072
+```
 
-# Make them permanent
-echo "vm.max_map_count=524288" | sudo tee /etc/sysctl.d/99-sonarqube.conf
-echo "fs.file-max=131072"      | sudo tee -a /etc/sysctl.d/99-sonarqube.conf
+Make the settings persistent:
+
+```bash
+sudo nano /etc/sysctl.d/99-sonarqube.conf
+```
+
+Add:
+
+```text
+vm.max_map_count=524288
+fs.file-max=131072
+```
+
+Apply the configuration:
+
+```bash
 sudo sysctl --system
 ```
 
-> [!NOTE]
-> On **Docker Desktop for macOS and Windows**, the Docker VM is usually already configured. On **WSL2**, run `sudo sysctl -w vm.max_map_count=524288` inside the WSL distribution (or Docker's own WSL environment) if SonarQube fails to start.
-
-### Step 2: Create the Project Folder and a Secret File
-
-Remember Module 03: **passwords do not belong in files you commit.** Generate a random database password and keep it in a `.env` file that Git ignores.
+Verify:
 
 ```bash
-mkdir ~/sonarqube-lab && cd ~/sonarqube-lab
-
-# Generate a random database password and save it in .env
-echo "SONAR_DB_PASSWORD=$(openssl rand -base64 24 | tr -d '/+=')" > .env
-chmod 600 .env
-
-# Make sure Git never tracks it
-echo ".env" > .gitignore
+sysctl vm.max_map_count fs.file-max
 ```
 
-### Step 3: Create `docker-compose.yml`
+---
 
-```yaml
-# docker-compose.yml
-services:
-  sonarqube:
-    image: sonarqube:community
-    depends_on:
-      - db
-    environment:
-      SONAR_JDBC_URL: jdbc:postgresql://db:5432/sonar
-      SONAR_JDBC_USERNAME: sonar
-      SONAR_JDBC_PASSWORD: ${SONAR_DB_PASSWORD:?Set SONAR_DB_PASSWORD in .env}
-    ports:
-      - "9000:9000"
-    volumes:
-      - sonarqube_data:/opt/sonarqube/data
-      - sonarqube_extensions:/opt/sonarqube/extensions
-      - sonarqube_logs:/opt/sonarqube/logs
+## Download SonarQube Community Build
 
-  db:
-    image: postgres:17
-    environment:
-      POSTGRES_USER: sonar
-      POSTGRES_PASSWORD: ${SONAR_DB_PASSWORD:?Set SONAR_DB_PASSWORD in .env}
-      POSTGRES_DB: sonar
-    volumes:
-      - postgresql_data:/var/lib/postgresql/data
-
-volumes:
-  sonarqube_data:
-  sonarqube_extensions:
-  sonarqube_logs:
-  postgresql_data:
-```
-
-| Part | Why It Is There |
-| :--- | :--- |
-| `image: sonarqube:community` | The free Community Build. For real deployments, **pin a specific version tag** from Docker Hub instead of a moving tag, so upgrades are deliberate. |
-| `db` (PostgreSQL) | A real database. SonarQube's built-in database is for evaluation only and cannot be upgraded safely. |
-| `${SONAR_DB_PASSWORD:?...}` | Reads the password from `.env` and **stops with an error** if it is missing. |
-| `volumes` | Keep data when containers are recreated. |
-| `ports: "9000:9000"` | The web interface and API. |
-
-### Step 4: Start SonarQube
+Pull the official Docker image:
 
 ```bash
-docker compose up -d
-
-# Watch the startup (press Ctrl+C to stop watching)
-docker compose logs -f sonarqube
+docker pull sonarqube:community
 ```
 
-Wait until the log says that SonarQube is operational (this can take one to three minutes the first time). Then check:
+> This is the **Community Build** image, not Developer Edition.
+
+---
+
+## Create and Run the Container
 
 ```bash
-curl -s http://localhost:9000/api/system/status
+docker run -d \
+  --name sonarqube \
+  -p 9000:9000 \
+  -v sonarqube_data:/opt/sonarqube/data \
+  -v sonarqube_extensions:/opt/sonarqube/extensions \
+  -v sonarqube_logs:/opt/sonarqube/logs \
+  sonarqube:community
 ```
 
-Expected output (the version will differ):
+| Option | Purpose |
+|--------|---------|
+| `-d` | Run in the background |
+| `--name` | Name the container |
+| `-p 9000:9000` | Expose the SonarQube web interface |
+| `sonarqube_data` | Persist application data |
+| `sonarqube_extensions` | Persist plugins |
+| `sonarqube_logs` | Persist logs |
+
+The named Docker volumes preserve your data when you recreate the container.
 
 ```text
-{"id":"...","version":"...","status":"UP"}
+   Browser (port 9000)
+          |
+          v
+   +-----------------------------+
+   |  Docker container           |
+   |  sonarqube:community        |
+   |                             |
+   |  Web server + Elasticsearch |
+   |  + embedded database        |
+   +--------------+--------------+
+                  |
+        +---------+---------+
+        v         v         v
+   sonarqube_  sonarqube_  sonarqube_
+     data     extensions     logs
+        (named Docker volumes)
 ```
 
-Statuses you may see while starting: `STARTING`, `DB_MIGRATION_RUNNING`. Wait until it reads **`UP`**.
+---
+
+## Verify the Installation
+
+Check that the container is running:
+
+```bash
+docker ps
+```
+
+Follow the startup logs:
+
+```bash
+docker logs -f sonarqube
+```
+
+Wait until SonarQube finishes starting. Startup can take a minute or two.
+
+---
+
+## Access SonarQube
+
+Open in your browser:
+
+```text
+http://YOUR_SERVER_IP:9000
+```
+
+**Default credentials**
+
+| Username | Password |
+|----------|----------|
+| `admin` | `admin` |
+
+SonarQube will ask you to change the default password on your first login.
+
+> **AWS EC2:** allow inbound TCP port **9000** in the instance's Security Group, preferably only from your own IP address.
+
+---
+
+## Useful Docker Commands
+
+| Task | Command |
+|------|---------|
+| Check container | `docker ps` |
+| View logs | `docker logs sonarqube` |
+| Follow logs | `docker logs -f sonarqube` |
+| Stop | `docker stop sonarqube` |
+| Start | `docker start sonarqube` |
+| Restart | `docker restart sonarqube` |
+| Remove | `docker rm -f sonarqube` |
+
+> **Important:** Removing the container does **not** remove the named volumes. Avoid `docker volume rm` if you want to preserve lab data.
+
+---
+
+## Troubleshooting
+
+| Symptom | Likely cause | What to do |
+|---------|--------------|------------|
+| Container exits shortly after starting | `vm.max_map_count` is too low | Re-apply the sysctl settings, then `docker start sonarqube` and check `docker logs sonarqube` |
+| Page does not load | Still starting, or port blocked | Wait for startup to finish; check the Security Group or firewall for port 9000 |
+| Container is killed or very slow | Not enough memory | Use a machine with at least 4 GB RAM |
+| Port already in use | Another process is using 9000 | Stop it, or map a different host port such as `-p 9001:9000` |
+| Lost data after recreating the container | Named volumes were not used or were deleted | Always run with the three `-v` volume options |
+
+---
+
+## What to Demonstrate Next
+
+After installation, follow this workflow in your classroom:
+
+```text
+  Create project  ->  Generate token  ->  Install SonarScanner
+        |
+        v
+  Analyze code  ->  Explore results  ->  Quality Gates  ->  CI integration
+```
+
+1. **Create a SonarQube project.** Explain Project Key and Project Display Name.
+2. **Generate a project token.** Explain authentication between the scanner and the server.
+3. **Install SonarScanner.** Explain what the scanner does.
+4. **Perform code analysis.** Analyze a sample Java or Python application.
+5. **Explore analysis results.** Bugs, vulnerabilities, code smells and security hotspots.
+6. **Configure Quality Gates.** Demonstrate how to enforce code quality.
+7. **Integrate with GitHub Actions.** Run SonarQube analysis automatically during CI.
+
+---
+
+## Recommendation
+
+For a classroom, install SonarQube on **one Ubuntu EC2 instance** and let all students access the same web interface for demonstrations. Later, give each student an individual project and token.
+
+> **Production note:** this setup uses SonarQube's embedded database, which is only suitable for testing and demonstrations. For a production deployment, use a properly configured external PostgreSQL database.
+
+---
+
+## References
+
+- [SonarQube Community Build – Docker installation][docs-docker]
+
+[docs-docker]: https://docs.sonarsource.com/sonarqube-community-build/server-installation/from-docker-image/installation-overview
 
 ### Step 5: First Login and Hardening
 
