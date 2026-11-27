@@ -730,26 +730,6 @@ SonarQube will ask you to change the default password on your first login.
 
 ---
 
-## What to Demonstrate Next
-
-After installation, follow this workflow in your classroom:
-
-```text
-  Create project  ->  Generate token  ->  Install SonarScanner
-        |
-        v
-  Analyze code  ->  Explore results  ->  Quality Gates  ->  CI integration
-```
-
-1. **Create a SonarQube project.** Explain Project Key and Project Display Name.
-2. **Generate a project token.** Explain authentication between the scanner and the server.
-3. **Install SonarScanner.** Explain what the scanner does.
-4. **Perform code analysis.** Analyze a sample Java or Python application.
-5. **Explore analysis results.** Bugs, vulnerabilities, code smells and security hotspots.
-6. **Configure Quality Gates.** Demonstrate how to enforce code quality.
-7. **Integrate with GitHub Actions.** Run SonarQube analysis automatically during CI.
-
----
 
 ## Recommendation
 
@@ -765,24 +745,6 @@ For a classroom, install SonarQube on **one Ubuntu EC2 instance** and let all st
 
 [docs-docker]: https://docs.sonarsource.com/sonarqube-community-build/server-installation/from-docker-image/installation-overview
 
-### Step 5: First Login and Hardening
-
-1. Open **http://localhost:9000** in your browser.
-2. Log in with username **`admin`** and password **`admin`**.
-3. SonarQube forces you to **set a new password**. Choose a strong one and store it in your password manager.
-
-> [!WARNING]
-> **Never leave the default `admin/admin` credentials.** Scanners, bots, and attackers try them first.
-
-### Step 6: Quick Alternative (Evaluation Only)
-
-For a five-minute experiment without a database:
-
-```bash
-docker run -d --name sonarqube-demo -p 9000:9000 sonarqube:community
-```
-
-This uses an embedded demo database. **Do not use it for anything real**, because data cannot be migrated to a newer version.
 
 ### Hardening a Real SonarQube Server
 
@@ -929,20 +891,27 @@ read -rs SONAR_TOKEN     # paste the token, press Enter
 export SONAR_TOKEN
 ```
 
-### Step 4: Run the Scanner
+### Create virtual environment
+```
+python3 -m venv sonar-env
+```
+### Activate virtual environment
+```
+source sonar-env/bin/activate
+```
 
-The easiest method needs no installation: run the official scanner in Docker.
+### Install SonarScanner for Python
+```
+pip install pysonar
+```
 
-```bash
-cd ~/vulnerable-flask-app
-
-# Linux: --network host lets the scanner container reach localhost:9000
-docker run --rm \
-  --network host \
-  -e SONAR_HOST_URL="http://localhost:9000" \
-  -e SONAR_TOKEN="$SONAR_TOKEN" \
-  -v "$(pwd):/usr/src" \
-  sonarsource/sonar-scanner-cli
+### Verify installation
+```
+pysonar --help
+```
+### To run the scanner
+```
+pysonar
 ```
 
 > [!NOTE]
@@ -955,9 +924,7 @@ INFO: Analysis total time: ...
 INFO: ANALYSIS SUCCESSFUL, you can find the results at: http://localhost:9000/dashboard?id=vulnerable-flask-app
 ```
 
-**Alternative: install the scanner on your machine.** Download SonarScanner CLI from Sonar's website or use a package manager (for example `brew install sonar-scanner`), then run `sonar-scanner` in the project folder. It reads `sonar-project.properties` and the `SONAR_HOST_URL` and `SONAR_TOKEN` environment variables.
-
-### Step 5: View the Results
+###  View the Results
 
 Open **http://localhost:9000/dashboard?id=vulnerable-flask-app**. The first analysis can take a few seconds to process. Section 8 teaches you how to read what you see.
 
