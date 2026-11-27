@@ -1088,20 +1088,675 @@ A **Quality Profile** is the list of rules that are **active** for one language.
 | **Inheritance** | An **extended** profile inherits rules from its parent and receives updates when the parent is updated. A **copy** is independent. |
 | **Assignment** | Set a profile as the **default** for a language, or assign it to one project. |
 
-#### Create a Stricter Profile (Step by Step)
+# Lab: Create a Quality Profile and Configure Rules in SonarQube
 
-1. Click **Quality Profiles** in the top menu.
-2. Find your language (for example **Python**) and open the **Sonar way** profile.
-3. Open the profile's menu (the three dots or gear) and choose **Extend**.
-4. Name it, for example `Python - Strict Security`.
-5. In the new profile, click **Activate More** (or **Rules**) and filter by **Type: Vulnerability** or **Security Hotspot**, or by **Status: Inactive**.
-6. Review and **activate** additional security rules.
-7. Optionally change the severity of rules that matter more to your organization.
-8. To make it the default: open the profile menu and choose **Set as Default**.
-9. To use it for **one project only**: open the project, go to **Project Settings → Quality Profiles**, and choose the profile for that language.
+In this hands-on lab you will create a custom Quality Profile, activate and deactivate coding rules, adjust rule settings, assign the profile to a project, and verify it with a new analysis. It uses SonarQube Community Build.
+
+**What you will learn**
+
+- What a Quality Profile is.
+- How to create a custom Quality Profile.
+- How to activate and deactivate coding rules.
+- How to modify rule severity.
+- How to assign a Quality Profile to a project.
+
+**Prerequisites**
+
+- SonarQube is running and you can log in (see the [installation guide](../sonarqube-installation/README.md)).
+- A Python project named `sonar-python-demo` that has been analyzed at least once.
+
+---
+
+## Concept
+
+A **Quality Profile** is a collection of coding rules that SonarQube uses when analyzing source code. A **rule** is an individual coding standard that SonarQube checks.
+
+For example, an organization may want developers to avoid:
+
+- Unused variables
+- Empty exception handlers
+- Hardcoded credentials
+- Methods with excessive complexity
+- Potentially dangerous coding practices
+
+You configure these standards inside a Quality Profile.
+
+```text
+   Quality Profile  =  collection of rules
+   Rule             =  one coding standard checked during analysis
+```
+
+---
+
+## Step 1: Create a Custom Quality Profile
+
+1. Log in to SonarQube.
+2. Go to **Quality Profiles**.
+3. Click **Create**.
+4. Select **Extend an existing quality profile**.
+5. Set the language to **Python**.
+6. Set the parent profile to **Sonar way**.
+7. Enter the profile name:
+
+   ```text
+   DevSecOps-Python-Profile
+   ```
+
+8. Click **Create**.
+
+> **Why extend Sonar way?** The new profile inherits all of its rules. You then only add or deactivate the rules your organization cares about.
+
+---
+
+## Step 2: Review the Rules in the Profile
+
+1. Open `DevSecOps-Python-Profile`.
+2. Scroll down to **Rule breakdown**.
+3. Note the number of active rules inherited from Sonar way.
+4. Notice the **Activate more** button. You will use it in the next step.
+
+---
+
+## Step 3: Activate Coding Rules
+
+1. In `DevSecOps-Python-Profile`, click **Activate more**.
+2. On the Rules page, filter by language **Python**.
+3. Search for a rule by name or keyword.
+4. Click **Activate** beside the rule.
+5. Select `DevSecOps-Python-Profile` as the target profile.
+6. Confirm the activation.
+
+Try searching for these topics:
+
+| Rule to explore | Purpose |
+|-----------------|---------|
+| Unused local variables | Detects variables that are declared but never used |
+| Empty exception handling (`except` blocks) | Detects exception handling that does nothing meaningful |
+| Cognitive complexity | Identifies overly complicated code |
+| Hardcoded credentials | Detects potentially exposed credentials |
+| Duplicate code | Identifies repeated code |
+
+> Rule names and availability depend on the Python analyzer version installed with your SonarQube. If a search returns nothing, try a different keyword.
+
+---
+
+## Step 4: Change Rule Severity
+
+When you activate a rule, SonarQube may let you configure its severity or parameters, if the rule supports it.
+
+Typical severity levels:
+
+| Severity | Meaning |
+|----------|---------|
+| Blocker | Extremely critical issue |
+| Critical | Serious issue |
+| Major | Important issue |
+| Minor | Less serious issue |
+| Info | Informational issue |
+
+To change an already-active rule:
+
+1. Open `DevSecOps-Python-Profile`.
+2. Find the active rule.
+3. Click **Change**.
+4. Modify the severity or parameters.
+5. Click **Save**.
+
+> Newer SonarQube versions may present severity as impact levels rather than the classic five levels above. The steps are the same.
+
+---
+
+## Step 5: Deactivate a Coding Rule
+
+Use this when your organization does not want to enforce a particular rule.
+
+1. Open `DevSecOps-Python-Profile`.
+2. Find the active rule you want to remove.
+3. Click **Deactivate**.
+4. Confirm.
+
+The rule is no longer enforced through this profile. If the rule is inherited from Sonar way, you can still deactivate it in your child profile, provided you have the required permission.
+
+---
+
+## Step 6: Assign the Profile to a Project
+
+Creating a Quality Profile does **not** automatically apply it to any project.
+
+1. Go to **Projects**.
+2. Open `sonar-python-demo`.
+3. Go to **Project Settings**.
+4. Select **Quality Profiles**.
+5. Find the **Python** language.
+6. Select `DevSecOps-Python-Profile`.
+7. Save the change.
+
+An administrator can also associate projects from the **Quality Profiles** page by opening the profile and using its **Projects** tab.
+
+---
+
+## Step 7: Verify the Profile
+
+Run another analysis from your project directory:
+
+```bash
+pysonar
+```
+
+Open the project in SonarQube and review the results. The rules in `DevSecOps-Python-Profile` are used from this analysis onward. Changes to a profile take effect on the **next** analysis, not on past results.
+
+---
+
+## Workflow Summary
+
+```text
+  Create Quality Profile  (DevSecOps-Python-Profile)
+            |
+            v
+  Configure rules  (activate, deactivate, customize)
+            |
+            v
+  Assign to project  (sonar-python-demo)
+            |
+            v
+  Run SonarScanner  (analyze with the configured rules)
+            |
+            v
+  View analysis results
+```
+
+---
+
+## Quality Profile vs Quality Gate
+
+- A **Quality Profile** determines *which coding rules* SonarQube checks.
+- A **Quality Gate** determines *whether the analysis results meet* the defined quality conditions.
+
+---
+
+## Review Questions
+
+1. What is a Quality Profile?
+2. Can one Quality Profile contain multiple rules?
+3. Can we create different Quality Profiles for Java and Python?
+4. What is the difference between activating and deactivating a rule?
+5. Does creating a Quality Profile automatically assign it to every project?
+6. When do changes to a Quality Profile take effect?
+
+<details>
+<summary>Answers</summary>
+
+1. A collection of coding rules used when analyzing source code.
+2. Yes. A profile typically contains many rules.
+3. Yes. Profiles are created per language.
+4. Activating adds a rule to the profile so it is checked; deactivating removes it so it is no longer enforced.
+5. No. It must be assigned to a project (or set as the default profile for the language).
+6. On the next analysis.
+
+</details>
+
+---
+
+## References
+
+- [Creating a Quality Profile][doc-create]
+- [Editing a custom Quality Profile (activate and deactivate rules)][doc-edit]
+- [Understanding Quality Profiles][doc-understand]
+
+[doc-create]: https://docs.sonarsource.com/sonarqube-community-build/quality-standards-administration/managing-quality-profiles/creating-a-quality-profile
+[doc-edit]: https://docs.sonarsource.com/sonarqube-community-build/quality-standards-administration/managing-quality-profiles/editing-a-custom-quality-profile
+[doc-understand]: https://docs.sonarsource.com/sonarqube-community-build/quality-standards-administration/managing-quality-profiles/understanding-quality-profiles
 
 > [!TIP]
 > Activate more rules gradually. A sudden jump from 300 to 600 rules can bury developers in findings. Start with the security rules.
+
+# SonarQube Rules and Creating Custom Rules
+
+This guide explains what rules are in SonarQube Community Build, how rules relate to Quality Profiles, which ways exist to add your own rules, and includes a hands-on lab that creates a custom rule from the SonarQube web interface.
+
+---
+
+## Table of Contents
+
+- [What Is a Rule?](#what-is-a-rule)
+- [Rules, Quality Profiles and Quality Gates](#rules-quality-profiles-and-quality-gates)
+- [Rule Attributes](#rule-attributes)
+- [Ways to Add Custom Rules](#ways-to-add-custom-rules)
+- [Which Method Works for Which Language?](#which-method-works-for-which-language)
+- [Lab: Create a Custom XPath Rule from the Web UI](#lab-create-a-custom-xpath-rule-from-the-web-ui)
+- [Creating Custom Rules for Python and Java](#creating-custom-rules-for-python-and-java)
+- [Importing Issues from External Tools](#importing-issues-from-external-tools)
+- [Rule Writing Guidelines](#rule-writing-guidelines)
+- [Troubleshooting](#troubleshooting)
+- [Review Questions](#review-questions)
+- [References](#references)
+
+---
+
+## What Is a Rule?
+
+A **rule** is an individual coding standard that SonarQube checks during analysis. When code breaks a rule, SonarQube raises an **issue**.
+
+Examples of what rules check:
+
+- Variables that are declared but never used
+- Functions that are too complex
+- Hardcoded credentials
+- Insecure coding practices
+
+Rules are contributed by **analyzers** (language plugins). You can see every installed rule under **Policies > Rules**, and filter by language, type, severity, tag, repository, or Quality Profile.
+
+---
+
+## Rules, Quality Profiles and Quality Gates
+
+```text
+   Rule              one coding standard
+      |
+      v  (collected into)
+   Quality Profile   the set of rules checked for a language
+      |
+      v  (assigned to)
+   Project  --->  analysis  --->  issues
+                                    |
+                                    v
+                             Quality Gate  (pass or fail the results)
+```
+
+| Concept | Role |
+|---------|------|
+| **Rule** | One coding standard |
+| **Quality Profile** | A collection of rules for one language. Decides *which rules are checked*. |
+| **Quality Gate** | Conditions the analysis results must meet. Decides *whether the analysis passes*. |
+
+A rule that is not active in a project's Quality Profile is never checked for that project, even if it is installed.
+
+---
+
+## Rule Attributes
+
+When you view or create a rule, these are the main attributes. The exact fields depend on which mode your instance uses.
+
+### Standard Experience mode
+
+| Attribute | Options |
+|-----------|---------|
+| Type | Bug, Vulnerability, Code Smell (Security Hotspot is being phased out) |
+| Severity | Blocker, Critical, Major, Minor, Info |
+| Status | Ready, Beta, Deprecated |
+
+### MQR (Multi-Quality Rule) mode
+
+| Attribute | Options |
+|-----------|---------|
+| Software quality | Security, Reliability, Maintainability (a rule can affect more than one) |
+| Severity | Blocker, High, Medium, Low, Info (set per software quality) |
+| Status | Ready, Beta, Deprecated |
+
+Check which mode your server uses before following the lab, because the rule creation form differs slightly.
+
+### What the types mean
+
+| Type | Meaning |
+|------|---------|
+| Bug | Something that is wrong or potentially wrong |
+| Code Smell | Something that confuses or trips up a maintainer |
+| Vulnerability | Something wrong that affects application security and needs a fix |
+
+---
+
+## Ways to Add Custom Rules
+
+SonarQube Community Build offers three ways to add your own rules:
+
+| Method | How it works | Effort | Controlled by Quality Profile? |
+|--------|--------------|--------|--------------------------------|
+| **XPath rule in the web UI** | Create a rule from a **rule template** using an XPath 1.0 expression | Low | Yes |
+| **Java plugin** | Write a plugin using the analyzer's API, build a jar, install it on the server | High | Yes |
+| **Generic issue import** | Run an independent tool and import its report into SonarQube | Medium | **No** |
+
+```text
+   Need a custom rule
+          |
+          +--> Language is XML, Flex, PL/SQL or PL/I ?
+          |        |
+          |        +--> yes: XPath rule in the web UI (this guide's lab)
+          |
+          +--> Language is Java, Python or PHP ?
+          |        |
+          |        +--> yes: write a Java plugin, or import external issues
+          |
+          +--> Any other language ?
+                   |
+                   +--> import issues from an external tool
+```
+
+> Before building a new rule, consider whether it is specific to your organization or useful to others. If it would help others, you can propose it on the SonarSource community forum so it may be implemented in the analyzer itself.
+
+---
+
+## Which Method Works for Which Language?
+
+| Language | XPath rule in UI | Java plugin | Generic issue import |
+|----------|:----------------:|:-----------:|:--------------------:|
+| XML | Yes | No | Yes |
+| Flex | Yes | No | Yes |
+| PL/SQL | Yes | No | Yes |
+| PL/I | Yes | No | Yes |
+| Java | No | Yes | Yes |
+| Python | No | Yes | Yes |
+| PHP | No | Yes | Yes |
+| COBOL, RPG | No | Yes | Yes |
+| JavaScript / TypeScript, Go, Ruby, Kotlin, Scala, Swift | No | No | Yes |
+| Terraform, Docker, Kubernetes, CloudFormation | No | No | Yes |
+
+> This table summarizes the SonarSource documentation at the time of writing. Language support can change between versions, so confirm in the documentation for your release.
+
+**Important for a Python classroom:** you cannot create a Python rule by clicking through the web UI. The UI method only works for XML, Flex, PL/SQL and PL/I. That is why the lab below uses **XML**.
+
+---
+
+## Lab: Create a Custom XPath Rule from the Web UI
+
+**Goal:** create a custom XML rule that flags any price whose `currency` is not `USD`, add it to a Quality Profile, assign it to a project, and prove it works with an analysis.
+
+### Prerequisites
+
+- SonarQube Community Build running (see the [installation guide](../sonarqube-installation/README.md)).
+- SonarScanner installed.
+- A user with the **Administer Quality Profiles** permission (the `admin` user has it).
+
+### Step 1: Prepare a sample XML project
+
+Create a folder and a file that will violate the rule:
+
+```bash
+mkdir sonar-xml-demo && cd sonar-xml-demo
+```
+
+`bookstore.xml`:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<bookstore>
+    <book>
+        <title lang="en">War of the Worlds</title>
+        <author>H. G. Wells</author>
+        <price currency="USD">29.99</price>
+    </book>
+    <book>
+        <title lang="en">Frankenstein</title>
+        <author>Mary Shelley</author>
+        <price currency="CHF">19.95</price>
+    </book>
+    <book>
+        <title lang="en">The Witcher</title>
+        <author>Andrzej Sapkowski</author>
+        <price currency="PLN">129.95</price>
+    </book>
+</bookstore>
+```
+
+### Step 2: Write and test the XPath expression
+
+The rule must catch `price` nodes whose `currency` attribute is not `USD`:
+
+```text
+//price[@currency!="USD"]
+```
+
+Test it first in any online XPath tester using the XML above. It should return exactly two nodes:
+
+```xml
+<price currency="CHF">19.95</price>
+<price currency="PLN">129.95</price>
+```
+
+> Always test your expression outside SonarQube first. It is much faster to debug there.
+
+### Step 3: Find the rule template
+
+1. Log in to SonarQube as an administrator.
+2. Go to **Policies > Rules**.
+3. In the left sidebar, under **Languages**, select **XML**.
+4. Scroll to **Template** and choose **Show Templates Only**.
+5. Open the template named **Track breaches of an XPath rule**.
+
+You will see a **Custom Rules** section at the bottom of the template page.
+
+### Step 4: Create the custom rule
+
+1. In the **Custom Rules** section, click **Create**.
+2. Fill in the form.
+
+**Standard Experience mode:**
+
+| Field | Value |
+|-------|-------|
+| Name | `Prices should be in USD` |
+| Key | Filled in automatically |
+| Type | Code Smell |
+| Severity | Major |
+| Status | Ready |
+| Description | `Prices in the bookstore file must use the USD currency.` (Markdown supported) |
+| Files to be validated (optional) | `**/*.xml` (Ant-style pattern) |
+| Expression | `//price[@currency!="USD"]` |
+| Issue message (optional) | `Use USD for this price.` |
+
+**MQR mode:** the form also asks for a **Software Quality** (choose Maintainability) and a per-quality **Severity** (choose Medium). Everything else is the same.
+
+3. Click **Create**.
+
+The rule now appears under the template's **Custom Rules** list.
+
+### Step 5: Add the rule to a Quality Profile
+
+A custom rule does nothing until it is active in a profile.
+
+1. Go to **Policies > Quality Profiles**.
+2. Filter by language **XML**.
+3. Next to **Sonar way**, open the action menu and choose **Extend**.
+4. Name the new profile `DevSecOps-XML-Profile` and confirm.
+5. On the new profile page, scroll to **Rule breakdown** and click **Activate More**.
+6. On the Rules page, find `Prices should be in USD` and click **Activate** for `DevSecOps-XML-Profile`.
+7. Go back to the profile page.
+
+### Step 6: Assign the profile to a project
+
+1. On the `DevSecOps-XML-Profile` page, find the **Projects** section.
+2. Click **Change Projects** and select the project you will analyze.
+
+Alternatively, set the profile as the default for XML with **Set as Default** in its action menu. Default profiles apply to every project that has no specific profile assigned.
+
+> If you have not created the project yet, do Step 7 first (the first analysis creates or binds the project), then come back and assign the profile.
+
+### Step 7: Create a project and token
+
+1. Go to **Projects > Create project > Manually**.
+2. Project display name: `sonar-xml-demo`. Project key: `sonar-xml-demo`.
+3. Generate a token when prompted and copy it. It is shown only once.
+
+### Step 8: Configure and run the analysis
+
+Create `sonar-project.properties` in the project folder:
+
+```properties
+sonar.projectKey=sonar-xml-demo
+sonar.projectName=sonar-xml-demo
+sonar.sources=.
+sonar.host.url=http://YOUR_SERVER_IP:9000
+```
+
+Run the scanner, passing the token through the environment instead of writing it into a file:
+
+```bash
+export SONAR_TOKEN=<your-token>
+sonar-scanner
+```
+
+### Step 9: Verify the result
+
+1. Open the `sonar-xml-demo` project in SonarQube.
+2. Open the **Issues** tab.
+3. You should see two issues raised by `Prices should be in USD`, one for the CHF price and one for the PLN price.
+
+Click an issue to see the highlighted line and your custom message.
+
+### Step 10: Prove the rule is controlled by the profile
+
+1. Open `DevSecOps-XML-Profile` and **Deactivate** the custom rule.
+2. Run `sonar-scanner` again.
+3. The two issues disappear from the new analysis.
+4. Reactivate the rule and analyze once more to see them return.
+
+### Lab summary
+
+```text
+  Write XPath  ->  Create rule from template  ->  Extend profile
+        |
+        v
+  Activate rule  ->  Assign to project  ->  Analyze  ->  See issues
+```
+
+### Edit or delete a custom rule
+
+Custom rules created from a template can be edited or deleted, unlike built-in rules. Open the template (or the rule itself) from **Policies > Rules**, and use **Change** or **Delete**.
+
+---
+
+## Creating Custom Rules for Python and Java
+
+Languages without XPath support need a **plugin written in Java**. This is a development task, not a configuration task.
+
+The process has six steps:
+
+1. Create a SonarQube Community Build plugin project (Maven).
+2. Add a dependency on the API of the language analyzer you are writing rules for.
+3. Write as many custom rules as you need.
+4. Build the plugin (a jar file).
+5. Copy the jar into `<sonarqube-home>/extensions/plugins`.
+6. Restart SonarQube.
+
+For the Docker installation used in the earlier guides, the extensions directory is the `sonarqube_extensions` volume mounted at `/opt/sonarqube/extensions`:
+
+```bash
+docker cp my-custom-rules.jar sonarqube:/opt/sonarqube/extensions/plugins/
+docker restart sonarqube
+```
+
+After the restart, your rules appear under **Policies > Rules** like any other rule. Activate them in a Quality Profile to enforce them.
+
+> **Maintenance cost:** you own the plugin. It must be kept compatible when SonarQube or the analyzer APIs change, and re-installed after upgrades.
+
+SonarSource publishes example plugins, including one for Python, in its `sonar-custom-rules-examples` repository on GitHub. They are the best starting point for a development-focused session.
+
+---
+
+## Importing Issues from External Tools
+
+If you already use a tool that finds the problems you care about (a linter, a security scanner, an in-house script), you can import its findings into SonarQube instead of writing a rule.
+
+- Run the external tool independently.
+- Convert or export its output in SonarQube's **generic issue import format**.
+- Point the scanner at the report file during analysis.
+
+| Advantage | Limitation |
+|-----------|------------|
+| Works for any language | The imported issues are not controlled by a Quality Profile |
+| Very flexible | You maintain the conversion step |
+| No plugin to build | The report format is versioned, so check the format for your release |
+
+See the SonarSource documentation page for the generic issue import format for the exact JSON structure that matches your version.
+
+---
+
+## Rule Writing Guidelines
+
+SonarSource uses these guidelines internally. They are useful for writing clear custom rules even though community rules are not required to follow them.
+
+**Title**
+
+- Prefer the pattern "X should [not] Y", for example `Prices should be in USD`.
+- Prefer the positive form and the plural.
+- Keep it concise, ideally under 70 to 80 characters.
+- Put code in double quotes.
+
+**Description**
+
+- Explain *why* this is an issue.
+- Explain *how to fix it*, ideally with a noncompliant and a compliant example.
+- Note any exceptions where the rule intentionally does not fire.
+
+**Issue message**
+
+- Use the imperative ("Use USD for this price.").
+- End with a period.
+- Put code in double quotes, and mention both a value and its threshold when the rule is threshold-based.
+
+**Choosing severity**
+
+Ask what the worst realistic outcome is, then ask about impact and likelihood:
+
+| Impact | Likelihood | Severity (Standard Experience) |
+|--------|------------|--------------------------------|
+| High | High | Blocker |
+| High | Low | Critical |
+| Low | High | Major |
+| Low | Low | Minor |
+
+---
+
+## Troubleshooting
+
+| Symptom | Likely cause | What to do |
+|---------|--------------|------------|
+| No **Create** button in the template's Custom Rules section | Missing permission, or the language has no templates | Use an account with **Administer Quality Profiles**; check the language supports XPath templates |
+| No templates for Python | Python custom rules are not supported through the UI | Use a Java plugin or import external issues |
+| Rule created but no issues appear | Rule not active in the project's profile | Activate it in the profile and confirm the project uses that profile |
+| Rule is active but issues are still missing | Analysis ran before the profile change, or the file is excluded | Re-run the analysis; check `sonar.sources` and exclusions |
+| Expression matches nothing | Wrong XPath for the document structure | Test the expression in an online XPath tester against the real file |
+| Scanner cannot reach the server | Wrong `sonar.host.url` or blocked port 9000 | Check the URL, firewall and Security Group |
+| Authentication failure | Missing or expired token | Generate a new token and export `SONAR_TOKEN` |
+| Custom plugin rules do not show up | Jar not in the plugins directory, or no restart | Copy the jar to `extensions/plugins` and restart the container |
+
+---
+
+## Review Questions
+
+1. What is the difference between a rule and a Quality Profile?
+2. Why does creating a custom rule not enforce it immediately?
+3. Which languages can have custom rules created through the web UI?
+4. Why can you not create a Python rule with the XPath method?
+5. What are the three ways of adding custom rules to SonarQube Community Build?
+6. Which method produces issues that a Quality Profile cannot control?
+7. Which permission is required to create a custom rule from a template?
+8. Where do you place a custom plugin jar on the server?
+
+<details>
+<summary>Answers</summary>
+
+1. A rule is one coding standard; a Quality Profile is the collection of rules checked for a language.
+2. A rule is only checked when it is active in the Quality Profile used by the project.
+3. XML, Flex, PL/SQL and PL/I, using XPath rule templates.
+4. Python analysis does not provide an XPath rule template. Python custom rules need a Java plugin, or imported external issues.
+5. An XPath rule in the web UI, a Java plugin, or generic issue import.
+6. Generic issue import.
+7. Administer Quality Profiles.
+8. In `<sonarqube-home>/extensions/plugins`, followed by a restart.
+
+</details>
+
+---
+
+## References
+
+- [Adding coding rules][doc-adding]
+- [SonarQube rules][doc-rules]
+- [Python analysis and custom rules][doc-python]
+
+[doc-adding]: https://docs.sonarsource.com/sonarqube-community-build/extension-guide/adding-coding-rules
+[doc-rules]: https://docs.sonarsource.com/sonarqube-community-build/quality-standards-administration/managing-rules/rules
+[doc-python]: https://docs.sonarsource.com/sonarqube-community-build/analyzing-source-code/languages/python
 
 ### Quality Gates
 
